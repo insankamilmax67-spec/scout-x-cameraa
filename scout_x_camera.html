@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05090d">
+<title>SCOUT X · Smart Camera</title>
+<style>
+:root{--cyan:#54eee0;--ink:#eaf6fa;--muted:#93aab5;--panel:#101b24;--line:#2b414e}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#05090d;color:var(--ink);font-family:system-ui,-apple-system,Arial,sans-serif}
+body{overflow:hidden}.app{height:100dvh;display:flex;flex-direction:column;background:#05090d}
+header{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:#0b1219;border-bottom:1px solid #25323b}
+.logo{font-weight:800;letter-spacing:.7px}.logo em{font-style:normal;color:var(--cyan)}.state{font:11px ui-monospace,monospace;color:#a9bac3}.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:#667681;margin-right:7px}.led.on{background:#ff4e5b;box-shadow:0 0 9px #ff4e5b}
+.preview{position:relative;flex:1;min-height:0;background:#020507;overflow:hidden}
+#video,#fx{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}#fx{display:none}
+#permission{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse,#172832,#030609 72%);z-index:2}
+.permcard{max-width:330px}.permicon{font-size:48px;color:var(--cyan);margin-bottom:10px}.permcard h2{font-size:19px;margin:4px 0 8px}.permcard p{font-size:13px;line-height:1.55;color:#9eb1bc;margin:0 0 17px}
+button,select{font:inherit;color:inherit}.primary{background:#087f83;border:1px solid #35d2c9;border-radius:12px;padding:12px 18px;font-weight:650}
+.subtle{font-size:11px;color:#8fa5b1;margin-top:12px}
+.hud{position:absolute;inset:0;pointer-events:none;padding:12px;display:flex;flex-direction:column;justify-content:space-between}
+.hudline{display:flex;justify-content:space-between;gap:8px}.tag{font:10px ui-monospace,monospace;color:#e4f5f7;background:#02080bc9;border:1px solid #ffffff38;padding:7px 8px;border-radius:6px}
+.crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;opacity:.45}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#eaffff}.crosshair:before{height:38px;width:1px;left:18px}.crosshair:after{width:38px;height:1px;top:18px}
+.bottom{flex:none;background:#0b1219;border-top:1px solid #25323b;padding:9px 12px calc(10px + env(safe-area-inset-bottom))}
+.quick{display:flex;justify-content:space-around;align-items:center;gap:3px}.qbtn{border:0;background:transparent;color:#d8e6ec;min-width:48px;padding:5px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px}.qbtn .symbol{font-size:20px;color:var(--cyan)}
+.shutters{display:flex;justify-content:center;align-items:center;gap:26px;padding:8px 0 5px}.round{height:43px;width:43px;border-radius:50%;background:#18242d;border:1px solid #52636d;font-size:17px}.shutter{width:62px;height:62px;border-radius:50%;background:#f5fbfd;border:5px solid #8797a0;box-shadow:0 0 0 3px #293a44}
+.footerline{display:flex;justify-content:space-between;font-size:10px;color:#8298a4;margin-top:3px}
+.panel{position:absolute;z-index:4;left:9px;right:9px;bottom:7px;max-height:70%;overflow:auto;display:none;background:#101d27f7;border:1px solid #42606d;border-radius:15px;padding:13px;box-shadow:0 10px 35px #000b}.panel.show{display:block}
+.panelhead{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}.x{background:#20313b;border:0;border-radius:8px;padding:5px 10px}
+.setting{margin:11px 0}.setting .row{display:flex;justify-content:space-between;font-size:12px;color:#c1d0d7;margin-bottom:5px}.setting input{width:100%;accent-color:var(--cyan)}select{width:100%;background:#172b36;border:1px solid #3b5967;border-radius:8px;padding:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mini{background:#172b36;border:1px solid #35515e;border-radius:9px;padding:10px;font-size:12px}
+.note{font-size:11px;line-height:1.45;color:#91a7b2;margin-top:10px}
+.toast{position:absolute;z-index:9;bottom:10px;left:50%;transform:translateX(-50%);display:none;background:#18303a;border:1px solid #4c7180;padding:9px 13px;border-radius:20px;font-size:12px;white-space:nowrap}
+@media(min-width:700px){.app{max-width:520px;margin:auto;border-left:1px solid #273944;border-right:1px solid #273944}.bottom{padding-bottom:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">◉ <em>SCOUT</em> X</div><div class="state"><i class="led" id="led"></i><span id="state">SIAP</span></div></header>
+<main class="preview">
+<video id="video" playsinline autoplay muted></video><canvas id="fx"></canvas>
+<div id="permission"><div class="permcard"><div class="permicon">◎</div><h2>Aktifkan kamera Scout X</h2><p>Scout X memerlukan izin kamera untuk menampilkan gambar langsung. Tekan tombol di bawah, lalu pilih <b>Izinkan</b> pada dialog browser.</p><button class="primary" id="grant">Izinkan & mulai kamera</button><div class="subtle">Kamera tidak akan aktif sebelum kamu memberi izin.</div></div></div>
+<div class="hud"><div class="hudline"><span class="tag" id="camtag">CAM  · STANDBY</span><span class="tag" id="modetag">NORMAL</span></div><div class="crosshair"></div><div class="hudline"><span class="tag" id="detecttag">SCAN · OFF</span><span class="tag" id="zoomtag">ZOOM 1.0×</span></div></div>
+<div class="panel" id="panel">
+ <div class="panelhead">SCOUT X · Pengaturan <button class="x" id="close">Tutup</button></div>
+ <div class="setting"><div class="row"><span>Mode visual</span></div><select id="mode"><option value="normal">Kamera normal</option><option value="thermal">Palet termal semu</option><option value="night">Night contrast</option><option value="mono">Monokrom</option><option value="edge">Deteksi kontur</option></select></div>
+ <div class="setting"><div class="row"><span>Zoom digital</span><b id="zv">1.0×</b></div><input id="zoom" type="range" min="1" max="4" step=".1" value="1"></div>
+ <div class="setting"><div class="row"><span>Kecerahan</span><b id="bv">100%</b></div><input id="bright" type="range" min="50" max="180" value="100"></div>
+ <div class="setting"><div class="row"><span>Kontras</span><b id="cv">100%</b></div><input id="contrast" type="range" min="50" max="200" value="100"></div>
+ <div class="setting"><div class="row"><span>Ambang deteksi gerakan</span><b id="tv">24</b></div><input id="threshold" type="range" min="8" max="70" value="24"></div>
+ <div class="grid"><button class="mini" id="scan">Mulai / hentikan scan</button><button class="mini" id="torch">Lampu: tidak tersedia</button></div>
+ <p class="note" id="scaninfo">Deteksi gerakan hanya menganalisis perubahan pada gambar yang terlihat kamera. Palet termal adalah efek warna, bukan sensor panas. Kamera HP tidak dapat melihat menembus genteng atau tembok.</p>
+</div><div class="toast" id="toast"></div>
+</main>
+<section class="bottom">
+<div class="quick">
+<button class="qbtn" id="switch"><span class="symbol">↻</span>Balik</button>
+<button class="qbtn" id="openSettings"><span class="symbol">⚙</span>Mode</button>
+<button class="qbtn" id="scanQuick"><span class="symbol">⌖</span>Scan</button>
+<button class="qbtn" id="torchQuick"><span class="symbol">ϟ</span>Lampu</button>
+<button class="qbtn" id="gallery"><span class="symbol">▧</span>Foto</button>
+</div>
+<div class="shutters"><button class="round" id="minus">−</button><button class="shutter" id="capture" aria-label="Ambil foto"></button><button class="round" id="plus">＋</button></div>
+<div class="footerline"><span id="hint">Tekan Izinkan & mulai kamera</span><span>SCOUT X · SMART VIEW</span></div>
+</section>
+</div>
+<script>
+const $=s=>document.querySelector(s),video=$('#video'),canvas=$('#fx'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+let stream=null,track=null,active=false,front=false,scanning=false,prev=null,raf=0,lastToast=0,torchOn=false,lastPhoto='';
+function toast(t){let el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(lastToast);lastToast=setTimeout(()=>el.style.display='none',2400)}
+async function startCamera(){try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Error('Browser tidak menyediakan akses kamera. Buka melalui Chrome dengan HTTPS atau localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:front?'user':'environment',width:{ideal:1920},height:{ideal:1080}}});track=stream.getVideoTracks()[0];video.srcObject=stream;await video.play();active=true;$('#permission').style.display='none';$('#led').classList.add('on');$('#state').textContent='KAMERA AKTIF';$('#camtag').textContent='CAM · LIVE';$('#hint').textContent='Live view aktif';$('#torch').textContent=track.getCapabilities?.().torch?'Lampu: OFF':'Lampu: tidak tersedia';$('#torchQuick').style.opacity=track.getCapabilities?.().torch?1:.45;render();toast('Izin kamera berhasil diberikan')}catch(e){toast(e.message||'Izin kamera ditolak');$('#hint').textContent='Periksa izin kamera di pengaturan situs';}}
+function stopCamera(){active=false;scanning=false;cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null;canvas.style.display='none';$('#permission').style.display='flex';$('#led').classList.remove('on');$('#state').textContent='SIAP';$('#camtag').textContent='CAM · STANDBY';$('#hint').textContent='Kamera dimatikan';$('#detecttag').textContent='SCAN · OFF'}
+function thermal(x){const s=[[0,2,4,30],[.25,35,15,150],[.5,15,180,230],[.75,250,190,25],[1,255,255,245]];let i=0;while(i<3&&x>s[i+1][0])i++;let a=s[i],b=s[i+1],f=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f]}
+function render(){if(!active)return;let w=video.videoWidth,h=video.videoHeight;if(!w||!h){raf=requestAnimationFrame(render);return}if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}let mode=$('#mode').value,br=Number($('#bright').value)/100,co=Number($('#contrast').value)/100,z=Number($('#zoom').value);ctx.save();ctx.clearRect(0,0,w,h);ctx.translate(w/2,h/2);ctx.scale(z,z);ctx.translate(-w/2,-h/2);ctx.drawImage(video,0,0,w,h);ctx.restore();let im=ctx.getImageData(0,0,w,h),d=im.data;if(mode!=='normal'||br!==1||co!==1){for(let i=0;i<d.length;i+=4){let y=Math.max(0,Math.min(255,((.299*d[i]+.587*d[i+1]+.114*d[i+2]-128)*co+128)*br)),r=y,g=y,b=y;if(mode==='thermal')[r,g,b]=thermal(y/255);else if(mode==='night'){r=y*.2;g=Math.min(255,y*1.35);b=y*.35}else if(mode==='mono'){}else if(mode==='edge'){let p=i/4,x=p%w,yy=Math.floor(p/w),q=(yy*w+Math.min(w-1,x+1))*4,lum=.299*d[q]+.587*d[q+1]+.114*d[q+2],diff=Math.abs(y-lum)*3;r=g=b=Math.min(255,diff)}d[i]=r;d[i+1]=g;d[i+2]=b}ctx.putImageData(im,0,0)}canvas.style.display='block';$('#modetag').textContent=mode.toUpperCase();$('#zoomtag').textContent='ZOOM '+z.toFixed(1)+'×';
+if(scanning){let small=ctx.getImageData(0,0,w,h).data,step=28,values=[],changes=0;for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){let p=(y*w+x)*4,L=.299*small[p]+.587*small[p+1]+.114*small[p+2];values.push(L);if(prev&&Math.abs(L-prev[values.length-1])>Number($('#threshold').value))changes++}prev=values;let percent=changes/Math.max(1,values.length)*100;$('#detecttag').textContent=percent>4?'SCAN · MOTION':'SCAN · CLEAR';$('#scaninfo').textContent='Perubahan gambar terpantau: '+percent.toFixed(1)+'%. Ini bukan identifikasi tikus otomatis.'}raf=requestAnimationFrame(render)}
+function takePhoto(){if(!active){toast('Aktifkan kamera terlebih dahulu');return}let out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;out.getContext('2d').drawImage(canvas,0,0);lastPhoto=out.toDataURL('image/jpeg',.94);let a=document.createElement('a');a.href=lastPhoto;a.download='scout-x-'+Date.now()+'.jpg';a.click();toast('Foto disimpan ke perangkat')}
+async function switchCamera(){front=!front;if(active){stopCamera();await startCamera()}else toast(front?'Kamera depan dipilih':'Kamera belakang dipilih')}
+async function toggleTorch(){if(!active||!track){toast('Aktifkan kamera dahulu');return}try{let cap=track.getCapabilities?.();if(!cap?.torch){toast('Lampu flash tidak didukung browser/perangkat ini');return}torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('#torch').textContent='Lampu: '+(torchOn?'ON':'OFF');toast('Lampu '+(torchOn?'aktif':'mati'))}catch(e){toast('Kontrol lampu tidak didukung perangkat')}}
+function toggleScan(){scanning=!scanning;prev=null;$('#detecttag').textContent='SCAN · '+(scanning?'ON':'OFF');$('#scan').textContent=scanning?'Hentikan scan':'Mulai scan';toast(scanning?'Pemantauan gerakan aktif':'Pemantauan dihentikan')}
+$('#grant').onclick=startCamera;$('#switch').onclick=switchCamera;$('#capture').onclick=takePhoto;$('#gallery').onclick=()=>lastPhoto?window.open(lastPhoto,'_blank'):toast('Ambil foto terlebih dahulu');$('#openSettings').onclick=()=>$('#panel').classList.toggle('show');$('#close').onclick=()=>$('#panel').classList.remove('show');$('#scan').onclick=$('#scanQuick').onclick=toggleScan;$('#torch').onclick=$('#torchQuick').onclick=toggleTorch;
+$('#plus').onclick=()=>{$('#zoom').value=Math.min(4,Number($('#zoom').value)+.2);$('#zoom').dispatchEvent(new Event('input'))};$('#minus').onclick=()=>{$('#zoom').value=Math.max(1,Number($('#zoom').value)-.2);$('#zoom').dispatchEvent(new Event('input'))};
+$('#mode').onchange=()=>$('#modetag').textContent=$('#mode').value.toUpperCase();$('#zoom').oninput=()=>$('#zv').textContent=Number($('#zoom').value).toFixed(1)+'×';[['bright','bv','%'],['contrast','cv','%'],['threshold','tv','']].forEach(([id,out,suffix])=>$('#'+id).oninput=()=>$('#'+out).textContent=$('#'+id).value+suffix);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){/* camera remains under browser permission */}});
+</script></body></html>
